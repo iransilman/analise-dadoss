@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080E1C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Analise de Dados</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* === RESET SIMPLES E SEGURO === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: #080E1C;
+  color: #F1F5F9;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === VARIÁVEIS === */
+:root {
+  --bg: #080E1C;
+  --bg2: #0F172A;
+  --bg3: #1E293B;
+  --card: #111827;
+  --border: #1E2D4A;
+  --accent: #3B82F6;
+  --green: #22C55E;
+  --red: #EF4444;
+  --yellow: #F59E0B;
+  --text: #F1F5F9;
+  --text2: #94A3B8;
+  --text3: #475569;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+/* === HEADER === */
+.hdr {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  min-height: 52px;
+}
+.hdr h1 { font-size: 15px; font-weight: 700; }
+.hdr-right { display: flex; align-items: center; gap: 8px; }
+.month-pill {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--text2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gear-btn {
+  width: 34px; height: 34px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.gear-btn svg { width: 16px; height: 16px; fill: none; stroke: var(--text2); stroke-width: 1.8; }
+
+/* === CONTEUDO (SCROLL) === */
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+}
+.page { display: none; }
+.page.active { display: block; }
+
+/* === BOTTOM NAV === */
+.bnav {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-shrink: 0;
+  padding-bottom: env(safe-area-inset-bottom, 4px);
+}
+.nb {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 2px;
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nb.active { color: var(--accent); }
+.nb svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* === CARDS & KPIs === */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.card-ttl {
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .7px;
+  color: var(--text2); margin-bottom: 10px;
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.grid2.full > * { grid-column: 1 / -1; }
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.kpi-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--text2); margin-bottom: 6px; }
+.kpi-val { font-size: 22px; font-weight: 700; font-family: var(--mono); letter-spacing: -1px; line-height: 1; }
+.kpi-sub { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+/* === BADGES === */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--mono);
+  margin-top: 5px;
+}
+.bg-green { background: rgba(34,197,94,.12); color: var(--green); }
+.bg-red   { background: rgba(239,68,68,.12); color: var(--red); }
+.bg-blue  { background: rgba(59,130,246,.15); color: var(--accent); }
+.bg-yellow{ background: rgba(245,158,11,.12); color: var(--yellow); }
+
+/* === PROGRESS === */
+.prog-wrap { margin-top: 8px; }
+.prog-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--text2); margin-bottom: 4px; }
+.prog-track { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 3px; transition: width .5s; }
+.c-green { background: var(--green); } .c-red { background: var(--red); } .c-yellow { background: var(--yellow); } .c-blue { background: var(--accent); }
+
+/* === SECTION HEADER === */
+.shdr {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .7px; color: var(--text2);
+  margin: 16px 0 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+.shdr::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* === MINI CHART === */
+.chart { display: flex; align-items: flex-end; gap: 3px; height: 50px; margin-top: 8px; }
+.b { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; }
+.b.ok { background: var(--green); } .b.low { background: var(--red); } .b.proj { background: var(--border); }
+
+/* === TABLE === */
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -14px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+th { background: var(--bg3); color: var(--text2); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; padding: 8px 12px; text-align: left; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+tr:last-child td { border-bottom: none; }
+.c-ok { color: var(--green); font-weight: 700; } .c-low { color: var(--red); font-weight: 700; } .c-dim { color: var(--text3); }
+
+/* === PROJ ROWS === */
+.prow { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.prow:last-child { border-bottom: none; }
+.picon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.pinfo { flex: 1; margin: 0 12px; min-width: 0; }
+.pname { font-size: 13px; font-weight: 600; }
+.pdesc { font-size: 11px; color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pright { text-align: right; flex-shrink: 0; }
+.pval { font-size: 14px; font-weight: 700; font-family: var(--mono); }
+.plbl { font-size: 10px; color: var(--text2); }
+
+/* === FORMULÁRIO === */
+.tabs { display: flex; gap: 2px; background: var(--bg3); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+.tab { flex: 1; padding: 9px; text-align: center; font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer; color: var(--text2); border: none; background: none; font-family: 'Space Grotesk', sans-serif; -webkit-tap-highlight-color: transparent; }
+.tab.active { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
+.fgroup { margin-bottom: 14px; }
+.flbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--text2); margin-bottom: 6px; display: block; }
+.finput {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 13px 14px; color: var(--text);
+  font-family: var(--mono); font-size: 16px; /* 16px = sem zoom no iOS */
+  outline: none; transition: border-color .15s;
+  -webkit-appearance: none; appearance: none;
+}
+.finput:focus { border-color: var(--accent); }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fsel { font-family: 'Space Grotesk', sans-serif; }
+.ftxt { min-height: 90px; resize: vertical; font-size: 12px; line-height: 1.5; }
+.btn { width: 100%; padding: 14px; border: none; border-radius: 10px; color: #fff; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.btn-p { background: var(--accent); } .btn-p:active { opacity: .8; }
+.btn-d { background: var(--red); } .btn-d:active { opacity: .8; }
+.btn-g { background: var(--bg3); border: 1px solid var(--border); color: var(--text2); }
+.mt10 { margin-top: 10px; }
+.day-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 16px; -webkit-overflow-scrolling: touch; }
+.day-chip { flex-shrink: 0; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg3); font-size: 12px; font-family: var(--mono); cursor: pointer; color: var(--text2); -webkit-tap-highlight-color: transparent; }
+.day-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.day-chip.done { border-color: var(--green); color: var(--green); }
+.info-box { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 12px; }
+.info-box code { font-family: var(--mono); font-size: 10px; background: var(--bg2); padding: 2px 5px; border-radius: 4px; color: var(--accent); }
+.dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 28px 16px; text-align: center; cursor: pointer; margin-bottom: 12px; -webkit-tap-highlight-color: transparent; }
+.csv-ok { background: rgba(34,197,94,.12); color: var(--green); padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 10px; }
+.csv-err { background: rgba(239,68,68,.12); color: var(--red); padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 10px; }
+
+/* === MODAL === */
+.overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,.8);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 16px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: 100%; max-width: 500px;
+  max-height: 88vh; overflow-y: auto;
+  transform: translateY(100%); transition: transform .25s;
+  -webkit-overflow-scrolling: touch;
+}
+.overlay.open .modal { transform: translateY(0); }
+.modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal-ttl { font-size: 16px; font-weight: 700; }
+.close-btn { width: 30px; height: 30px; border-radius: 50%; background: var(--bg3); border: none; color: var(--text); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.mgrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; }
+.mchip { padding: 10px 4px; text-align: center; border-radius: 10px; border: 1px solid var(--border); background: var(--bg3); font-size: 12px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mchip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.yrow { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.ybtn { width: 38px; height: 38px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.yval { flex: 1; text-align: center; font-size: 20px; font-weight: 700; font-family: var(--mono); }
+.hint { font-size: 11px; color: var(--text3); text-align: center; margin-top: 10px; }
+
+/* === TOAST === */
+.toast {
+  position: fixed; left: 50%; z-index: 400;
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px) + 10px);
+  transform: translateX(-50%) translateY(16px);
+  background: var(--green); color: #fff;
+  padding: 10px 20px; border-radius: 30px;
+  font-size: 13px; font-weight: 700;
+  opacity: 0; pointer-events: none; transition: .25s;
+  white-space: nowrap; max-width: 90vw;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.err { background: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <h1>&#128202; Analise de Dados</h1>
+  <div class="hdr-right">
+    <div class="month-pill" id="mpill" onclick="openModal('ovMonth')">---</div>
+    <div class="gear-btn" onclick="openModal('ovSet')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div class="content" id="content">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="p-dash">
+    <div class="grid2 full"><div class="kpi" id="k-venda"></div></div>
+    <div class="grid2">
+      <div class="kpi" id="k-ipc"></div>
+      <div class="kpi" id="k-cm"></div>
+      <div class="kpi" id="k-par"></div>
+      <div class="kpi" id="k-tix"></div>
+    </div>
+    <div class="shdr">Vendas Diarias</div>
+    <div class="card">
+      <div class="card-ttl">Realizado vs Meta</div>
+      <div class="chart" id="ch-venda"></div>
+      <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+        <span style="font-size:10px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--green);margin-right:4px;vertical-align:middle"></span>Acima</span>
+        <span style="font-size:10px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--red);margin-right:4px;vertical-align:middle"></span>Abaixo</span>
+        <span style="font-size:10px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--border);margin-right:4px;vertical-align:middle"></span>Pendente</span>
+      </div>
+    </div>
+    <div class="shdr">Projecao para Metas</div>
+    <div class="card" id="c-proj"></div>
+  </div>
+
+  <!-- IPC -->
+  <div class="page" id="p-ipc">
+    <div class="grid2">
+      <div class="kpi" id="k-ipc2"></div>
+      <div class="kpi" id="k-ipc3"></div>
+    </div>
+    <div class="shdr">IPC Dia a Dia vs MDSSA</div>
+    <div class="card"><div class="chart" style="height:56px" id="ch-ipc"></div></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="tbl-wrap">
+        <table id="t-ipc">
+          <thead><tr><th>Dia</th><th>IPC</th><th>MDSAA</th><th>MDSAA%</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDICADORES -->
+  <div class="page" id="p-ind">
+    <div class="shdr">Cupom Misto - Meta <span id="lbl-cm">40%</span></div>
+    <div class="card"><div class="chart" style="height:44px" id="ch-cm"></div></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="tbl-wrap">
+        <table id="t-cm"><thead><tr><th>Dia</th><th>CM%</th><th>MDSAA</th><th>MDSAA%</th><th>OK?</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="shdr" style="margin-top:20px">Paridade - Meta <span id="lbl-par">0.80</span></div>
+    <div class="card"><div class="chart" style="height:44px" id="ch-par"></div></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="tbl-wrap">
+        <table id="t-par"><thead><tr><th>Dia</th><th>Par</th><th>MDSAA</th><th>MDSAA%</th><th>OK?</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALISE DE VENDAS -->
+  <div class="page" id="p-vnd">
+    <div class="grid2">
+      <div class="kpi" id="v-total"></div>
+      <div class="kpi" id="v-ticket"></div>
+    </div>
+    <div class="grid2">
+      <div class="kpi" id="v-aa"></div>
+      <div class="kpi" id="v-best"></div>
+    </div>
+    <div class="shdr">Vendas vs MDSSA</div>
+    <div class="card">
+      <div class="card-ttl">Barras duplas: Atual | MDSSA (escuro)</div>
+      <div id="ch-vnd2" style="display:flex;align-items:flex-end;gap:2px;height:60px;margin-top:8px"></div>
+      <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+        <span style="font-size:10px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);margin-right:4px;vertical-align:middle"></span>2026</span>
+        <span style="font-size:10px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#1E3A5F;margin-right:4px;vertical-align:middle"></span>MDSSA</span>
+        <span style="font-size:10px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--green);margin-right:4px;vertical-align:middle"></span>Crescimento</span>
+        <span style="font-size:10px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--red);margin-right:4px;vertical-align:middle"></span>Queda</span>
+      </div>
+    </div>
+    <div class="shdr">Detalhe por Dia</div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="tbl-wrap">
+        <table id="t-vnd">
+          <thead>
+            <tr>
+              <th>Dia</th>
+              <th>Venda</th>
+              <th>Meta</th>
+              <th>x Meta</th>
+              <th>MDSAA</th>
+              <th>MDSAA%</th>
+              <th>Ticket</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="shdr">Acumulado dia a dia</div>
+    <div class="card">
+      <div class="card-ttl">Vendas acumuladas: Atual vs MDSSA</div>
+      <div id="ch-acum" style="display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- LANCAMENTO -->
+  <div class="page" id="p-form">
+    <div class="tabs" style="margin-top:4px">
+      <button class="tab active" id="tb-man" onclick="fTab('man')">Manual</button>
+      <button class="tab" id="tb-csv" onclick="fTab('csv')">Importar CSV</button>
+    </div>
+    <div id="fm-man">
+      <div class="shdr">Selecione o dia</div>
+      <div class="day-row" id="dayrow"></div>
+      <div class="card">
+        <div class="card-ttl">Lancar Dia <span id="dlbl">-</span></div>
+        <div class="frow">
+          <div class="fgroup"><label class="flbl">Venda R$</label><input class="finput" id="fv" type="number" inputmode="decimal" placeholder="0"></div>
+          <div class="fgroup"><label class="flbl">Cupons</label><input class="finput" id="fc" type="number" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flbl">Itens</label><input class="finput" id="fi" type="number" inputmode="numeric" placeholder="0"></div>
+          <div class="fgroup"><label class="flbl">Ticket R$</label><input class="finput" id="ft" type="number" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flbl">Cupom Misto %</label><input class="finput" id="fcm" type="number" inputmode="decimal" placeholder="ex: 38.5" step="0.1"></div>
+          <div class="fgroup"><label class="flbl">Paridade</label><input class="finput" id="fpar" type="number" inputmode="decimal" placeholder="0.000" step="0.001"></div>
+        </div>
+        <div class="fgroup"><label class="flbl">IPC (auto = itens / cupons)</label><input class="finput" id="fipc" type="number" inputmode="decimal" placeholder="calculado automaticamente" step="0.01"></div>
+        <button class="btn btn-p" onclick="saveDay()">Salvar Dia</button>
+      </div>
+    </div>
+    <div id="fm-csv" style="display:none">
+      <div class="info-box" style="margin-top:4px">
+        Campos aceitos: <code>data/dia</code>, <code>venda</code>, <code>cupons</code>, <code>itens</code>, <code>ticket</code>, <code>pct_cm/cm</code>, <code>paridade/par</code>, <code>ipc</code><br>
+        Referencia MDSSA: <code>venda_ant</code>, <code>ipc_ant</code>, <code>cm_ant</code>, <code>par_ant</code>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="cs-file" onclick="csvTab('file')">Arquivo</button>
+        <button class="tab" id="cs-paste" onclick="csvTab('paste')">Colar texto</button>
+      </div>
+      <div id="csv-file">
+        <div class="dropzone" onclick="document.getElementById('finput-file').click()">
+          <div style="font-size:28px;margin-bottom:8px">&#128194;</div>
+          <div style="font-size:14px;font-weight:600">Selecionar arquivo .csv</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px">Toque para escolher do celular</div>
+          <input type="file" id="finput-file" accept=".csv,.txt" style="display:none" onchange="handleFile(this)">
+        </div>
+      </div>
+      <div id="csv-paste" style="display:none">
+        <div class="fgroup">
+          <label class="flbl">Cole o CSV aqui</label>
+          <textarea class="finput ftxt" id="csv-txt" placeholder="data,venda,cupons,itens&#10;01/02/2026,30361,89,197"></textarea>
+        </div>
+        <button class="btn btn-g mt10" onclick="parsePaste()">Processar CSV</button>
+      </div>
+      <div id="csv-msg"></div>
+      <div id="csv-prev"></div>
+      <div id="csv-act" style="display:none">
+        <div class="fgroup" style="margin-top:10px">
+          <label class="flbl">Importar como:</label>
+          <select class="finput fsel" id="csv-tipo">
+            <option value="cur">Dados do mes atual</option>
+            <option value="ref">Referencia MDSSA</option>
+          </select>
+        </div>
+        <button class="btn btn-p" onclick="importCsv()">Importar Dados</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- BOTTOM NAV -->
+<nav class="bnav">
+  <button class="nb active" onclick="goPage('dash',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Home
+  </button>
+  <button class="nb" onclick="goPage('vnd',this)">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    Vendas
+  </button>
+  <button class="nb" onclick="goPage('ipc',this)">
+    <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    IPC
+  </button>
+  <button class="nb" onclick="goPage('ind',this)">
+    <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    Ind.
+  </button>
+  <button class="nb" onclick="goPage('form',this)">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Lancar
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast">OK</div>
+
+<!-- MODAL MES -->
+<div class="overlay" id="ovMonth" onclick="mayClose(event,'ovMonth')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-ttl">Selecionar Mes</div>
+      <button class="close-btn" onclick="closeModal('ovMonth')">&#215;</button>
+    </div>
+    <div class="yrow">
+      <button class="ybtn" onclick="chYear(-1)">&#8249;</button>
+      <div class="yval" id="yval">2026</div>
+      <button class="ybtn" onclick="chYear(1)">&#8250;</button>
+    </div>
+    <div class="mgrid" id="mgrid"></div>
+    <button class="btn btn-p" onclick="applyMonth()" style="margin-bottom:8px">Aplicar</button>
+    <div class="hint">Os dados atuais serao substituidos. Os dados MDSSA sao mantidos.</div>
+  </div>
+</div>
+
+<!-- MODAL CONFIGURACOES -->
+<div class="overlay" id="ovSet" onclick="mayClose(event,'ovSet')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-ttl">Configuracoes</div>
+      <button class="close-btn" onclick="closeModal('ovSet')">&#215;</button>
+    </div>
+    <div class="fgroup"><label class="flbl">Meta de Vendas R$</label><input class="finput" id="s-venda" type="number" inputmode="decimal"></div>
+    <div class="frow">
+      <div class="fgroup"><label class="flbl">Meta IPC</label><input class="finput" id="s-ipc" type="number" step="0.01"></div>
+      <div class="fgroup"><label class="flbl">Meta CM %</label><input class="finput" id="s-cm" type="number" step="0.1"></div>
+    </div>
+    <div class="fgroup"><label class="flbl">Meta Paridade</label><input class="finput" id="s-par" type="number" step="0.01"></div>
+    <button class="btn btn-p" onclick="saveCfg()" style="margin-bottom:10px">Salvar</button>
+    <button class="btn btn-d" onclick="doReset()">Resetar Todos os Dados</button>
+  </div>
+</div>
+
+<script>
+// DATA
+const SEED=[{"day":1,"venda":30361.0,"meta":23439.11,"ipc":2.21,"ticket":341.13,"cupons":89.0,"itens":197.0,"pct_cm":0.4857,"paridade":0.6977,"venda25":42471.06,"ipc25":2.3232,"pct_cm25":0.5,"par25":0.8333},{"day":2,"venda":26282.0,"meta":26589.69,"ipc":2.12,"ticket":276.66,"cupons":95.0,"itens":201.0,"pct_cm":0.2857,"paridade":0.5789,"venda25":43208.95,"ipc25":1.983,"pct_cm25":0.2857,"par25":0.7593},{"day":3,"venda":21434.0,"meta":25888.98,"ipc":1.96,"ticket":261.39,"cupons":82.0,"itens":161.0,"pct_cm":0.3182,"paridade":0.4,"venda25":31717.24,"ipc25":2.1176,"pct_cm25":0.2977,"par25":0.5854},{"day":4,"venda":31168.0,"meta":25515.97,"ipc":2.25,"ticket":338.79,"cupons":92.0,"itens":207.0,"pct_cm":0.5,"paridade":0.8293,"venda25":30213.2,"ipc25":2.3238,"pct_cm25":0.5,"par25":0.5714},{"day":5,"venda":25246.0,"meta":26033.11,"ipc":1.88,"ticket":238.17,"cupons":106.0,"itens":199.0,"pct_cm":0.3333,"paridade":1.08,"venda25":16024.07,"ipc25":1.9531,"pct_cm25":0.3333,"par25":0.7778},{"day":6,"venda":37482.0,"meta":29425.73,"ipc":2.13,"ticket":295.14,"cupons":127.0,"itens":270.0,"pct_cm":0.4167,"paridade":0.766,"venda25":37198.29,"ipc25":2.1875,"pct_cm25":0.3889,"par25":0.881},{"day":7,"venda":26546.0,"meta":37295.01,"ipc":1.68,"ticket":215.82,"cupons":123.0,"itens":207.0,"pct_cm":0.3214,"paridade":0.6,"venda25":41097.52,"ipc25":1.9489,"pct_cm25":0.4444,"par25":0.7674},{"day":8,"venda":22952.0,"meta":25010.83,"ipc":1.99,"ticket":239.08,"cupons":96.0,"itens":191.0,"pct_cm":0.375,"paridade":0.96,"venda25":52695.81,"ipc25":2.1859,"pct_cm25":0.4773,"par25":0.7966},{"day":9,"venda":22755.0,"meta":25481.15,"ipc":1.85,"ticket":267.71,"cupons":85.0,"itens":157.0,"pct_cm":0.52,"paridade":0.4333,"venda25":38979.75,"ipc25":1.9276,"pct_cm25":0.4375,"par25":0.65},{"day":10,"venda":26176.0,"meta":24010.87,"ipc":1.83,"ticket":254.14,"cupons":103.0,"itens":189.0,"pct_cm":0.2903,"paridade":0.5152,"venda25":30678.27,"ipc25":2.1875,"pct_cm25":0.4231,"par25":0.6364},{"day":11,"venda":26757.0,"meta":24480.92,"ipc":2.11,"ticket":287.71,"cupons":93.0,"itens":196.0,"pct_cm":0.2609,"paridade":0.6552,"venda25":29612.11,"ipc25":1.9914,"pct_cm25":0.4444,"par25":0.5161},{"day":12,"venda":31313.0,"meta":24011.67,"ipc":2.27,"ticket":287.28,"cupons":109.0,"itens":247.0,"pct_cm":0.619,"paridade":0.619,"venda25":27355.87,"ipc25":2.0841,"pct_cm25":0.25,"par25":0.9677},{"day":13,"venda":33901.0,"meta":28328.44,"ipc":2.11,"ticket":277.88,"cupons":122.0,"itens":257.0,"pct_cm":0.3243,"paridade":0.8947,"venda25":26441.93,"ipc25":2.1765,"pct_cm25":0.381,"par25":0.6897},{"day":14,"venda":18654.0,"meta":28221.09,"ipc":1.95,"ticket":300.87,"cupons":62.0,"itens":121.0,"pct_cm":0.4286,"paridade":1.2174,"venda25":41904.0,"ipc25":2.0994,"pct_cm25":0.5385,"par25":0.6774},{"day":15,"venda":14234.0,"meta":17432.33,"ipc":2.26,"ticket":284.69,"cupons":50.0,"itens":113.0,"pct_cm":0.3889,"paridade":0.7619,"venda25":55732.82,"ipc25":2.15,"pct_cm25":0.4878,"par25":0.8113},{"day":16,"venda":15964.0,"meta":30936.08,"ipc":2.15,"ticket":290.25,"cupons":55.0,"itens":118.0,"pct_cm":0.2667,"paridade":0.4375,"venda25":35328.37,"ipc25":2.4211,"pct_cm25":0.4412,"par25":0.6},{"day":17,"venda":7648.0,"meta":24546.26,"ipc":2.03,"ticket":254.93,"cupons":30.0,"itens":61.0,"pct_cm":0.3333,"paridade":0.3,"venda25":26568.52,"ipc25":2.0303,"pct_cm25":0.2963,"par25":0.7667},{"day":18,"venda":16308.0,"meta":23192.14,"ipc":2.06,"ticket":254.81,"cupons":64.0,"itens":132.0,"pct_cm":0.2105,"paridade":0.6667,"venda25":26700.45,"ipc25":2.165,"pct_cm25":0.375,"par25":0.5385},{"day":19,"venda":22363.0,"meta":23255.36,"ipc":2.09,"ticket":279.53,"cupons":80.0,"itens":167.0,"pct_cm":0.25,"paridade":0.7778,"venda25":28503.83,"ipc25":2.0248,"pct_cm25":0.32,"par25":0.8276},{"day":20,"venda":29375.0,"meta":27377.32,"ipc":1.84,"ticket":271.99,"cupons":108.0,"itens":199.0,"pct_cm":0.3548,"paridade":0.6111,"venda25":25188.95,"ipc25":2.1538,"pct_cm25":0.4375,"par25":0.6364},{"day":21,"venda":30846.0,"meta":33874.49,"ipc":2.14,"ticket":288.28,"cupons":107.0,"itens":229.0,"pct_cm":0.4138,"paridade":0.9091,"venda25":30714.8,"ipc25":1.9329,"pct_cm25":0.4615,"par25":0.9677},{"day":22,"venda":22757.0,"meta":21407.97,"ipc":2.25,"ticket":350.1,"cupons":65.0,"itens":146.0,"pct_cm":0.3913,"paridade":0.84,"venda25":31739.6,"ipc25":1.9811,"pct_cm25":0.3929,"par25":0.9375},{"day":23,"venda":null,"meta":21247.58,"ipc":null,"ticket":null,"cupons":null,"itens":null,"pct_cm":null,"paridade":null,"venda25":29610.13,"ipc25":2.0932,"pct_cm25":0.3125,"par25":0.875},{"day":24,"venda":null,"meta":21157.38,"ipc":null,"ticket":null,"cupons":null,"itens":null,"pct_cm":null,"paridade":null,"venda25":29455.41,"ipc25":2.3548,"pct_cm25":0.5,"par25":0.6429},{"day":25,"venda":null,"meta":21578.49,"ipc":null,"ticket":null,"cupons":null,"itens":null,"pct_cm":null,"paridade":null,"venda25":30793.82,"ipc25":1.9286,"pct_cm25":0.4231,"par25":0.5161},{"day":26,"venda":null,"meta":21864.56,"ipc":null,"ticket":null,"cupons":null,"itens":null,"pct_cm":null,"paridade":null,"venda25":25485.57,"ipc25":1.9835,"pct_cm25":0.3043,"par25":0.7241},{"day":27,"venda":null,"meta":26661.47,"ipc":null,"ticket":null,"cupons":null,"itens":null,"pct_cm":null,"paridade":null,"venda25":33764.9,"ipc25":2.0288,"pct_cm25":0.2903,"par25":1.0312},{"day":28,"venda":null,"meta":28873.68,"ipc":null,"ticket":null,"cupons":null,"itens":null,"pct_cm":null,"paridade":null,"venda25":47874.44,"ipc25":1.9353,"pct_cm25":0.1795,"par25":0.7083}];
+const MO=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sab'];
+
+// STATE
+function loadSt(){try{const r=localStorage.getItem('ad_v4');if(r)return JSON.parse(r);}catch{}
+  return{month:{y:2026,m:2},metas:{venda:717137.68,cm:.40,par:.80,ipc:2.30},days:JSON.parse(JSON.stringify(SEED))};
+}
+function saveSt(){try{localStorage.setItem('ad_v4',JSON.stringify(ST));}catch{toast('Erro: espaco cheio!',1);}}
+let ST=loadSt();
+
+// HELPERS
+const brl=v=>v==null?'--':'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+const pct=v=>v==null?'--':(v*100).toFixed(1)+'%';
+const d2=v=>v==null?'--':v.toFixed(2);
+const d3=v=>v==null?'--':v.toFixed(3);
+const aa=(a,b)=>(a==null||b==null||!b)?null:(a-b)/b;
+const sg=v=>v==null?'':(v>=0?'+':'');
+const dow=(y,m,d)=>DS[new Date(y,m-1,d).getDay()];
+const dim=(y,m)=>new Date(y,m,0).getDate();
+const getData=()=>ST.days;
+const M=()=>ST.metas;
+
+// NAV
+function goPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('content').scrollTop=0;
+  if(id==='form')renderForm();
+  if(id==='ipc')renderIPC();
+  if(id==='ind')renderInd();
+  if(id==='vnd')renderVnd();
+}
+
+// TOAST
+function toast(msg,isErr){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(isErr?' err':'')+' show';
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// MODALS
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function mayClose(e,id){if(e.target===e.currentTarget)closeModal(id);}
+
+// MONTH MODAL
+let _my=2026,_mm=2;
+function openMonthM(){
+  _my=ST.month.y;_mm=ST.month.m;
+  document.getElementById('yval').textContent=_my;
+  renderMGrid();openModal('ovMonth');
+}
+document.getElementById('mpill').onclick=()=>{_my=ST.month.y;_mm=ST.month.m;document.getElementById('yval').textContent=_my;renderMGrid();openModal('ovMonth');};
+function chYear(d){_my+=d;document.getElementById('yval').textContent=_my;}
+function renderMGrid(){
+  document.getElementById('mgrid').innerHTML=MO.map((m,i)=>
+    `<div class="mchip${(i+1)===_mm?' active':''}" onclick="selM(${i+1})">${m}</div>`
+  ).join('');
+}
+function selM(m){_mm=m;renderMGrid();}
+function applyMonth(){
+  const y=_my,m=_mm,n=dim(y,m);
+  ST.days=Array.from({length:n},(_,i)=>({day:i+1,venda:null,meta:null,ipc:null,ticket:null,cupons:null,itens:null,pct_cm:null,paridade:null,venda25:null,ipc25:null,pct_cm25:null,par25:null}));
+  ST.month={y,m};saveSt();closeModal('ovMonth');updHdr();renderAll();
+  toast('Mes: '+MO[m-1]+'/'+y);
+}
+
+// SETTINGS MODAL
+document.getElementById('ovSet').addEventListener('transitionend',()=>{});
+function openSetM(){
+  const m=M();
+  document.getElementById('s-venda').value=m.venda;
+  document.getElementById('s-ipc').value=m.ipc;
+  document.getElementById('s-cm').value=(m.cm*100).toFixed(1);
+  document.getElementById('s-par').value=m.par;
+  openModal('ovSet');
+}
+document.getElementById('ovSet').querySelector('.modal-hdr .modal-ttl').parentElement.parentElement.addEventListener('click',()=>{});
+
+function saveCfg(){
+  const get=id=>parseFloat(document.getElementById(id).value);
+  ST.metas={venda:get('s-venda')||M().venda,ipc:get('s-ipc')||M().ipc,cm:(get('s-cm')||M().cm*100)/100,par:get('s-par')||M().par};
+  saveSt();closeModal('ovSet');renderAll();toast('Configuracoes salvas!');
+}
+function doReset(){
+  if(!confirm('Resetar todos os dados?'))return;
+  localStorage.removeItem('ad_v4');ST=loadSt();renderAll();closeModal('ovSet');toast('Dados resetados');
+}
+
+// Also hook gear btn properly
+document.querySelector('.gear-btn').onclick=()=>{
+  const m=M();
+  document.getElementById('s-venda').value=m.venda;
+  document.getElementById('s-ipc').value=m.ipc;
+  document.getElementById('s-cm').value=(m.cm*100).toFixed(1);
+  document.getElementById('s-par').value=m.par;
+  openModal('ovSet');
+};
+
+// CSV
+let _csv=null;
+function fTab(t){
+  document.getElementById('fm-man').style.display=t==='man'?'block':'none';
+  document.getElementById('fm-csv').style.display=t==='csv'?'block':'none';
+  document.getElementById('tb-man').className='tab'+(t==='man'?' active':'');
+  document.getElementById('tb-csv').className='tab'+(t==='csv'?' active':'');
+  if(t==='csv')clearCsv();
+}
+function csvTab(t){
+  document.getElementById('csv-file').style.display=t==='file'?'block':'none';
+  document.getElementById('csv-paste').style.display=t==='paste'?'block':'none';
+  document.getElementById('cs-file').className='tab'+(t==='file'?' active':'');
+  document.getElementById('cs-paste').className='tab'+(t==='paste'?' active':'');
+}
+function clearCsv(){_csv=null;document.getElementById('csv-msg').innerHTML='';document.getElementById('csv-prev').innerHTML='';document.getElementById('csv-act').style.display='none';}
+function handleFile(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>procCsv(e.target.result,f.name);
+  r.readAsText(f,'utf-8');
+}
+function parsePaste(){const t=document.getElementById('csv-txt').value.trim();if(!t){toast('Cole o CSV primeiro',1);return;}procCsv(t,'colado');}
+
+function procCsv(txt,fname){
+  try{
+    const lines=txt.trim().split(/\r?\n/).filter(l=>l.trim());
+    if(lines.length<2)throw new Error('Precisa ter cabecalho + dados');
+    const sep=lines[0].includes(';')?';':',';
+    const hdrs=lines[0].split(sep).map(h=>h.trim().toLowerCase().replace(/['"]/g,''));
+    const al={'data':'data','dia':'data','venda':'venda','vendas':'venda','venda_real':'venda','cupons':'cupons','cupom':'cupons','qtd_cupons':'cupons','itens':'itens','qtd_itens':'itens','ticket':'ticket','ticket_medio':'ticket','pct_cm':'pct_cm','cm':'pct_cm','cupom_misto':'pct_cm','paridade':'par','par':'par','ipc':'ipc','venda_ant':'v25','venda25':'v25','ipc_ant':'i25','ipc25':'i25','cm_ant':'c25','cm25':'c25','par_ant':'p25','par25':'p25','paridade_ant':'p25'};
+    const cols=hdrs.map(h=>al[h]||h);
+    const rows=[];
+    for(let i=1;i<lines.length;i++){
+      const vs=lines[i].split(sep).map(v=>v.trim().replace(/['"]/g,''));
+      if(vs.length<2)continue;
+      const row={};cols.forEach((c,j)=>row[c]=vs[j]);
+      let day=null;
+      if(row.data){const dm=row.data.match(/^(\d{1,2})[\/\-\.]/);if(dm)day=parseInt(dm[1]);else{const n=parseInt(row.data);if(!isNaN(n)&&n>=1&&n<=31)day=n;}}
+      if(!day)day=i;
+      const n=v=>{const f=parseFloat(String(v||'').replace(',','.'));return isNaN(f)?null:f;};
+      const pc=v=>v!=null?(n(v)>1?n(v)/100:n(v)):null;
+      rows.push({day,venda:n(row.venda),cupons:n(row.cupons),itens:n(row.itens),ticket:n(row.ticket),pct_cm:pc(row.pct_cm),paridade:n(row.par),ipc:n(row.ipc)||(n(row.itens)&&n(row.cupons)?n(row.itens)/n(row.cupons):null),v25:n(row.v25),i25:n(row.i25),c25:pc(row.c25),p25:n(row.p25)});
+    }
+    if(!rows.length)throw new Error('Nenhum dado encontrado');
+    _csv=rows;
+    const hasR=rows.some(r=>r.v25!=null||r.i25!=null);
+    document.getElementById('csv-msg').innerHTML=`<div class="csv-ok">${rows.length} dias encontrados em "${fname}"${hasR?' + referencia':''}.</div>`;
+    const prev=rows.slice(0,4).map(r=>`<tr><td>${r.day}</td><td>${brl(r.venda)}</td><td>${r.ipc?r.ipc.toFixed(2):'--'}</td><td>${r.pct_cm!=null?pct(r.pct_cm):'--'}</td></tr>`).join('');
+    document.getElementById('csv-prev').innerHTML=`<div class="tbl-wrap" style="margin:0"><table><thead><tr><th>Dia</th><th>Venda</th><th>IPC</th><th>CM%</th></tr></thead><tbody>${prev}</tbody></table></div>`;
+    document.getElementById('csv-act').style.display='block';
+    if(hasR)document.getElementById('csv-tipo').value='ref';
+  }catch(e){document.getElementById('csv-msg').innerHTML=`<div class="csv-err">Erro: ${e.message}</div>`;document.getElementById('csv-act').style.display='none';}
+}
+
+function importCsv(){
+  if(!_csv)return;
+  const tipo=document.getElementById('csv-tipo').value;
+  let upd=0;
+  _csv.forEach(row=>{
+    const idx=row.day-1;
+    if(idx<0||idx>=ST.days.length){
+      // Expand if needed
+      while(ST.days.length<=idx)ST.days.push({day:ST.days.length+1,venda:null,meta:null,ipc:null,ticket:null,cupons:null,itens:null,pct_cm:null,paridade:null,venda25:null,ipc25:null,pct_cm25:null,par25:null});
+    }
+    if(tipo==='cur'){
+      ['venda','cupons','itens','ticket','pct_cm','paridade','ipc'].forEach(f=>{if(row[f]!=null)ST.days[idx][f]=row[f];});
+    } else {
+      if(row.v25!=null)ST.days[idx].venda25=row.v25;else if(row.venda!=null)ST.days[idx].venda25=row.venda;
+      if(row.i25!=null)ST.days[idx].ipc25=row.i25;else if(row.ipc!=null)ST.days[idx].ipc25=row.ipc;
+      if(row.c25!=null)ST.days[idx].pct_cm25=row.c25;else if(row.pct_cm!=null)ST.days[idx].pct_cm25=row.pct_cm;
+      if(row.p25!=null)ST.days[idx].par25=row.p25;else if(row.paridade!=null)ST.days[idx].par25=row.paridade;
+    }
+    upd++;
+  });
+  saveSt();clearCsv();renderAll();toast(upd+' dias importados!');
+}
+
+// DASHBOARD
+function renderVnd(){
+  const data=getData();
+  const real=data.filter(d=>d.venda!=null&&d.venda>0);
+  const totV=real.reduce((s,d)=>s+d.venda,0);
+  const totA=real.filter(d=>d.venda25!=null).reduce((s,d)=>s+d.venda25,0);
+  const aaTotal= totA>0 ? (totV-totA)/totA : null;
+  const tixD=real.filter(d=>d.ticket!=null);
+  const avgTix=tixD.length?tixD.reduce((s,d)=>s+d.ticket,0)/tixD.length:0;
+  const tix25D=real.filter(d=>d.venda25!=null&&d.venda25>0&&d.ticket!=null);
+  // Best day by venda
+  const best=real.length?real.reduce((a,b)=>b.venda>a.venda?b:a):null;
+  // AA color
+  const aaOk=aaTotal!=null&&aaTotal>=0;
+  const sg=v=>v==null?'':(v>=0?'+':'');
+
+  const totM2=data.reduce((s,d)=>s+(d.meta||0),0);
+  const pctM2=totM2>0?totV/totM2:0;
+  const metaOk2=pctM2>=1;
+  document.getElementById('v-total').innerHTML=`<div class="kpi-lbl">Total vs Meta</div><div class="kpi-val" style="font-size:18px;color:${metaOk2?'var(--green)':'var(--text)'}">${brl(totV)}</div><div class="prog-wrap"><div class="prog-row"><span>Meta: ${brl(totM2)}</span><span>${pct(pctM2)}</span></div><div class="prog-track"><div class="prog-fill ${metaOk2?'c-green':pctM2>=.7?'c-yellow':'c-red'}" style="width:${Math.min(pctM2*100,100)}%"></div></div></div>`;
+  document.getElementById('v-ticket').innerHTML=`<div class="kpi-lbl">Ticket Medio</div><div class="kpi-val" style="font-size:20px">${brl(avgTix)}</div><div class="kpi-sub">media dos dias realizados</div>`;
+  document.getElementById('v-aa').innerHTML=`<div class="kpi-lbl">Crescimento MDSA</div><div class="kpi-val" style="color:${aaTotal==null?'var(--text)':aaOk?'var(--green)':'var(--red)'};font-size:22px">${aaTotal==null?'--':(sg(aaTotal)+(aaTotal*100).toFixed(1)+'%')}</div><div class="kpi-sub">vs mesmo periodo MDSSA</div><span class="badge ${aaOk?'bg-green':'bg-red'}">${aaTotal==null?'Sem ref':aaOk?'Crescimento':'Queda'}</span>`;
+  // Best day
+  document.getElementById('v-best').innerHTML=`<div class="kpi-lbl">Melhor Dia</div><div class="kpi-val" style="font-size:16px">${best?('Dia '+best.day.toString().padStart(2,'0')):'--'}</div><div class="kpi-sub">${brl(best?best.venda:null)}</div><span class="badge bg-yellow">Top vendas</span>`;
+
+  // Dual bar chart: current (left) vs previous year (right), side by side per day
+  const mx=Math.max(...data.map(d=>Math.max(d.venda||0,d.venda25||0)),1);
+  document.getElementById('ch-vnd2').innerHTML=data.map(d=>{
+    const hasC=d.venda!=null&&d.venda>0, hasA=d.venda25!=null&&d.venda25>0;
+    const hC=hasC?Math.max(Math.round((d.venda/mx)*96),2):0;
+    const hA=hasA?Math.max(Math.round((d.venda25/mx)*96),2):0;
+    const aa2=hasC&&hasA?(d.venda-d.venda25)/d.venda25:null;
+    const colC=aa2==null?'var(--accent)':aa2>=0?'var(--green)':'var(--red)';
+    // Each day = 2 side-by-side bars inside a flex row aligned to bottom
+    const bC=hasC
+      ? `<div style="flex:1;height:${hC}%;background:${colC};border-radius:2px 2px 0 0"></div>`
+      : `<div style="flex:1"></div>`;
+    const bA=hasA
+      ? `<div style="flex:1;height:${hA}%;background:#1E3A5F;border-radius:2px 2px 0 0"></div>`
+      : `<div style="flex:1"></div>`;
+    return `<div style="flex:1;min-width:0;display:flex;flex-direction:row;align-items:flex-end;gap:1px;height:100%">${bC}${bA}</div>`;
+  }).join('');
+
+  // Table
+  document.querySelector('#t-vnd tbody').innerHTML=data.map(d=>{
+    const hasV=d.venda!=null&&d.venda>0;
+    const hasM=d.meta!=null&&d.meta>0;
+    const hasA=d.venda25!=null&&d.venda25>0;
+    const hasTix=d.ticket!=null;
+    // vs Meta
+    const vsMeta=hasV&&hasM?(d.venda-d.meta)/d.meta:null;
+    const metaOk=vsMeta!=null&&vsMeta>=0;
+    const metaClr=vsMeta==null?'var(--text3)':metaOk?'var(--green)':'var(--red)';
+    // AA
+    const aa2=hasV&&hasA?(d.venda-d.venda25)/d.venda25:null;
+    const aaClr=aa2==null?'var(--text3)':aa2>=0?'var(--green)':'var(--red)';
+    // Row background for days above/below meta
+    const rowBg=!hasV?'':(metaOk?'background:rgba(34,197,94,.04)':'background:rgba(239,68,68,.04)');
+    return `<tr style="${rowBg}">
+      <td>${d.day.toString().padStart(2,'0')} <span class="c-dim" style="font-size:10px">${dow(ST.month.y,ST.month.m,d.day)}</span></td>
+      <td style="color:${hasV?(metaOk?'var(--green)':'var(--red)'):'var(--text3)'};font-weight:${hasV?'700':'400'}">${hasV?brl(d.venda):'--'}</td>
+      <td style="color:var(--text2)">${hasM?brl(d.meta):'--'}</td>
+      <td style="color:${metaClr};font-weight:${vsMeta!=null?'700':'400'}">${vsMeta==null?'--':(sg(vsMeta)+(vsMeta*100).toFixed(1)+'%')}</td>
+      <td style="color:var(--text2)">${hasA?brl(d.venda25):'--'}</td>
+      <td style="color:${aaClr};font-weight:${aa2!=null?'700':'400'}">${aa2==null?'--':(sg(aa2)+(aa2*100).toFixed(1)+'%')}</td>
+      <td class="${hasTix?'':'c-dim'}">${hasTix?brl(d.ticket):'--'}</td>
+    </tr>`;
+  }).join('');
+
+  // Cumulative chart
+  let cumV=0,cumA=0;
+  const cumData=data.map(d=>{
+    if(d.venda!=null&&d.venda>0) cumV+=d.venda;
+    if(d.venda25!=null) cumA+=d.venda25;
+    return {cumV,cumA};
+  });
+  const mxC=Math.max(...cumData.map(d=>Math.max(d.cumV,d.cumA)),1);
+  document.getElementById('ch-acum').innerHTML=cumData.map((d,i)=>{
+    const hV=d.cumV>0?Math.max(Math.round((d.cumV/mxC)*96),2):0;
+    const hA=d.cumA>0?Math.max(Math.round((d.cumA/mxC)*96),2):0;
+    const ahead=d.cumV>=d.cumA;
+    const bV=`<div style="flex:1;height:${hV}%;background:${ahead?'var(--green)':'var(--red)'};border-radius:2px 2px 0 0;min-height:2px"></div>`;
+    const bA=`<div style="flex:1;height:${hA}%;background:#1E3A5F;border-radius:2px 2px 0 0;min-height:2px"></div>`;
+    return `<div style="flex:1;min-width:0;display:flex;flex-direction:row;align-items:flex-end;gap:1px;height:100%">${bV}${bA}</div>`;
+  }).join('');
+}
+
+function renderDash(){
+  const data=getData(),Mx=M();
+  const real=data.filter(d=>d.venda!=null&&d.venda>0);
+  const pend=data.filter(d=>!d.venda||d.venda===0);
+  const totV=real.reduce((s,d)=>s+d.venda,0);
+  const totM=data.reduce((s,d)=>s+(d.meta||0),0);
+  const pm=totM>0?totV/totM:0;
+  const dl=pend.length,avgV=real.length?totV/real.length:0;
+  const need=dl>0?(totM-totV)/dl:0;
+  const iD=real.filter(d=>d.ipc!=null),avgI=iD.length?iD.reduce((s,d)=>s+d.ipc,0)/iD.length:0;
+  const cD=real.filter(d=>d.pct_cm!=null),avgC=cD.length?cD.reduce((s,d)=>s+d.pct_cm,0)/cD.length:0;
+  const pD=real.filter(d=>d.paridade!=null),avgP=pD.length?pD.reduce((s,d)=>s+d.paridade,0)/pD.length:0;
+  const tD=real.filter(d=>d.ticket!=null),avgT=tD.length?tD.reduce((s,d)=>s+d.ticket,0)/tD.length:0;
+  const pc=pm>=.9?'c-green':pm>=.7?'c-yellow':'c-red';
+  const clr=ok=>ok?'var(--green)':'var(--red)';
+  const bdg=ok=>ok?'bg-green':'bg-red';
+  // KPI vendas
+  document.getElementById('k-venda').innerHTML=`<div class="kpi-lbl">Vendas Acumuladas</div><div class="kpi-val" style="font-size:24px">${brl(totV)}</div><div class="prog-wrap"><div class="prog-row"><span>Meta: ${brl(totM)}</span><span>${pct(pm)}</span></div><div class="prog-track"><div class="prog-fill ${pc}" style="width:${Math.min(pm*100,100)}%"></div></div></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><span class="badge bg-blue">${real.length} dias</span><span class="badge ${bdg(!dl||need<=avgV)}">Nec/dia: ${brl(need)}</span><span class="badge bg-blue">Media: ${brl(avgV)}</span></div>`;
+  document.getElementById('k-ipc').innerHTML=`<div class="kpi-lbl">IPC Medio</div><div class="kpi-val" style="color:${clr(avgI>=Mx.ipc)}">${avgI.toFixed(2)}</div><div class="kpi-sub">Meta &ge; ${Mx.ipc.toFixed(2)}</div><span class="badge ${bdg(avgI>=Mx.ipc)}">${avgI>=Mx.ipc?'OK':'Baixo'}</span>`;
+  document.getElementById('k-cm').innerHTML=`<div class="kpi-lbl">Cupom Misto</div><div class="kpi-val" style="color:${clr(avgC>=Mx.cm)}">${pct(avgC)}</div><div class="kpi-sub">Meta &ge; ${pct(Mx.cm)}</div><span class="badge ${bdg(avgC>=Mx.cm)}">${avgC>=Mx.cm?'OK':'Baixo'}</span>`;
+  document.getElementById('k-par').innerHTML=`<div class="kpi-lbl">Paridade</div><div class="kpi-val" style="color:${clr(avgP>=Mx.par)}">${avgP.toFixed(3)}</div><div class="kpi-sub">Meta &ge; ${Mx.par.toFixed(2)}</div><span class="badge ${bdg(avgP>=Mx.par)}">${avgP>=Mx.par?'OK':'Baixo'}</span>`;
+  document.getElementById('k-tix').innerHTML=`<div class="kpi-lbl">Ticket Medio</div><div class="kpi-val" style="font-size:18px">${brl(avgT)}</div><div class="kpi-sub">${real.length} dias realizados</div><span class="badge bg-blue">${MO[ST.month.m-1]}/${ST.month.y}</span>`;
+  // Chart
+  const mx=Math.max(...data.map(d=>Math.max(d.venda||0,d.meta||0)),1);
+  document.getElementById('ch-venda').innerHTML=data.map(d=>{const r=d.venda!=null&&d.venda>0,ok=r&&d.venda>=(d.meta||0),h=r?Math.round((d.venda/mx)*100):Math.round(((d.meta||0)/mx)*35);return`<div class="b ${r?(ok?'ok':'low'):'proj'}" style="height:${h}%"></div>`;}).join('');
+  // Proj
+  const prows=[
+    {n:'Vendas',ok:!dl||need<=avgV,desc:dl?`Faltam ${brl(totM-totV)} em ${dl} dias`:'Concluido',v:brl(need)+'/dia'},
+    {n:'IPC',ok:avgI>=Mx.ipc,desc:`${iD.filter(d=>d.ipc>=Mx.ipc).length}/${iD.length} dias OK`,v:Mx.ipc.toFixed(2)+' meta'},
+    {n:'Cupom Misto',ok:avgC>=Mx.cm,desc:`${cD.filter(d=>d.pct_cm>=Mx.cm).length}/${cD.length} dias OK`,v:pct(Mx.cm)+' meta'},
+    {n:'Paridade',ok:avgP>=Mx.par,desc:`${pD.filter(d=>d.paridade>=Mx.par).length}/${pD.length} dias OK`,v:Mx.par.toFixed(2)+' meta'}
+  ];
+  document.getElementById('c-proj').innerHTML='<div class="card-ttl">Status vs Metas</div>'+prows.map(r=>`<div class="prow"><div class="picon" style="background:${r.ok?'rgba(34,197,94,.12)':'rgba(239,68,68,.12)'};font-size:22px">${r.ok?'&#10003;':'!'}</div><div class="pinfo"><div class="pname">${r.n}</div><div class="pdesc">${r.desc}</div></div><div class="pright"><div class="pval" style="color:${r.ok?'var(--green)':'var(--red)'}">${r.ok?'OK':'Atencao'}</div><div class="plbl">${r.v}</div></div></div>`).join('');
+}
+
+// IPC
+function renderIPC(){
+  const data=getData(),Mx=M();
+  const rd=data.filter(d=>d.ipc!=null);
+  const avg=rd.length?rd.reduce((s,d)=>s+d.ipc,0)/rd.length:0;
+  const ok=rd.filter(d=>d.ipc>=Mx.ipc).length;
+  document.getElementById('k-ipc2').innerHTML=`<div class="kpi-lbl">IPC Medio</div><div class="kpi-val" style="color:${avg>=Mx.ipc?'var(--green)':'var(--red)'}">${avg.toFixed(2)}</div><div class="kpi-sub">Meta &ge; ${Mx.ipc.toFixed(2)}</div><span class="badge ${avg>=Mx.ipc?'bg-green':'bg-red'}">${avg>=Mx.ipc?'OK':'Abaixo'}</span>`;
+  document.getElementById('k-ipc3').innerHTML=`<div class="kpi-lbl">Dias OK / Baixo</div><div class="kpi-val">${ok}<span style="font-size:14px;color:var(--text2)">/${rd.length}</span></div><div class="kpi-sub">atingiram &ge; ${Mx.ipc}</div><span class="badge bg-red">${rd.length-ok} abaixo</span>`;
+  const mx=Math.max(...data.map(d=>Math.max(d.ipc||0,d.ipc25||0,Mx.ipc)),0.1);
+  document.getElementById('ch-ipc').innerHTML=data.map(d=>{const r=d.ipc!=null,h=r?Math.round((d.ipc/mx)*100):14;return`<div class="b ${r?(d.ipc>=Mx.ipc?'ok':'low'):'proj'}" style="height:${h}%"></div>`;}).join('');
+  document.querySelector('#t-ipc tbody').innerHTML=data.map(d=>{
+    const r=d.ipc!=null,ok=r&&d.ipc>=Mx.ipc,a=aa(d.ipc,d.ipc25);
+    return`<tr><td>${d.day.toString().padStart(2,'0')} <span class="c-dim" style="font-size:10px">${dow(ST.month.y,ST.month.m,d.day)}</span></td><td class="${r?(ok?'c-ok':'c-low'):'c-dim'}">${r?d2(d.ipc):'--'}</td><td style="color:var(--text2)">${d.ipc25?d2(d.ipc25):'--'}</td><td style="color:${a==null?'var(--text3)':a>=0?'var(--green)':'var(--red)'}">${a==null?'--':(sg(a)+(a*100).toFixed(1)+'%')}</td><td class="${r?(ok?'c-ok':'c-low'):'c-dim'}">${r?(ok?'OK':'Baixo'):'--'}</td></tr>`;
+  }).join('');
+}
+
+// INDICADORES
+function renderInd(){
+  const data=getData(),Mx=M();
+  document.getElementById('lbl-cm').textContent=pct(Mx.cm);
+  document.getElementById('lbl-par').textContent=Mx.par.toFixed(2);
+  document.getElementById('ch-cm').innerHTML=data.map(d=>{const r=d.pct_cm!=null,h=r?Math.round(d.pct_cm*100):14;return`<div class="b ${r?(d.pct_cm>=Mx.cm?'ok':'low'):'proj'}" style="height:${h}%"></div>`;}).join('');
+  document.querySelector('#t-cm tbody').innerHTML=data.map(d=>{
+    const r=d.pct_cm!=null,ok=r&&d.pct_cm>=Mx.cm,a=aa(d.pct_cm,d.pct_cm25);
+    return`<tr><td>${d.day.toString().padStart(2,'0')} <span class="c-dim" style="font-size:10px">${dow(ST.month.y,ST.month.m,d.day)}</span></td><td class="${r?(ok?'c-ok':'c-low'):'c-dim'}">${r?pct(d.pct_cm):'--'}</td><td style="color:var(--text2)">${d.pct_cm25!=null?pct(d.pct_cm25):'--'}</td><td style="color:${a==null?'var(--text3)':a>=0?'var(--green)':'var(--red)'}">${a==null?'--':(sg(a)+(a*100).toFixed(1)+'p.p.')}</td><td class="${r?(ok?'c-ok':'c-low'):'c-dim'}">${r?(ok?'OK':'Baixo'):'--'}</td></tr>`;
+  }).join('');
+  const mx=Math.max(...data.map(d=>Math.max(d.paridade||0,d.par25||0,Mx.par)),0.1);
+  document.getElementById('ch-par').innerHTML=data.map(d=>{const r=d.paridade!=null,h=r?Math.round((d.paridade/mx)*100):14;return`<div class="b ${r?(d.paridade>=Mx.par?'ok':'low'):'proj'}" style="height:${h}%"></div>`;}).join('');
+  document.querySelector('#t-par tbody').innerHTML=data.map(d=>{
+    const r=d.paridade!=null,ok=r&&d.paridade>=Mx.par,a=aa(d.paridade,d.par25);
+    return`<tr><td>${d.day.toString().padStart(2,'0')} <span class="c-dim" style="font-size:10px">${dow(ST.month.y,ST.month.m,d.day)}</span></td><td class="${r?(ok?'c-ok':'c-low'):'c-dim'}">${r?d3(d.paridade):'--'}</td><td style="color:var(--text2)">${d.par25!=null?d3(d.par25):'--'}</td><td style="color:${a==null?'var(--text3)':a>=0?'var(--green)':'var(--red)'}">${a==null?'--':(sg(a)+(a*100).toFixed(1)+'%')}</td><td class="${r?(ok?'c-ok':'c-low'):'c-dim'}">${r?(ok?'OK':'Baixo'):'--'}</td></tr>`;
+  }).join('');
+}
+
+// FORM
+let _sd=null;
+function renderForm(){
+  const data=getData();
+  document.getElementById('dayrow').innerHTML=data.map(d=>{const done=d.venda!=null&&d.venda>0,act=_sd===d.day;return`<div class="day-chip${act?' active':''}${done&&!act?' done':''}" onclick="selDay(${d.day})">${d.day.toString().padStart(2,'0')}</div>`;}).join('');
+  if(!_sd){const f=data.find(d=>!d.venda||d.venda===0)||data[0];if(f)selDay(f.day);}else selDay(_sd);
+}
+function selDay(day){
+  _sd=day;
+  document.querySelectorAll('.day-chip').forEach((c,i)=>c.classList.toggle('active',i+1===day));
+  document.getElementById('dlbl').textContent=day.toString().padStart(2,'0')+'/'+ST.month.m.toString().padStart(2,'0');
+  const d=getData()[day-1];if(!d)return;
+  document.getElementById('fv').value=d.venda||'';
+  document.getElementById('fc').value=d.cupons||'';
+  document.getElementById('fi').value=d.itens||'';
+  document.getElementById('ft').value=d.ticket||'';
+  document.getElementById('fcm').value=d.pct_cm!=null?(d.pct_cm*100).toFixed(1):'';
+  document.getElementById('fpar').value=d.paridade!=null?d.paridade.toFixed(3):'';
+  document.getElementById('fipc').value=d.ipc||'';
+}
+function saveDay(){
+  if(!_sd)return;
+  const idx=_sd-1;
+  if(idx<0||idx>=ST.days.length)return;
+  // Le campo como string — diferencia vazio de zero
+  const fv=id=>document.getElementById(id).value.trim();
+  const fn=id=>{const v=fv(id);return v===''?null:parseFloat(v);};
+  const cup=fn('fc'), ite=fn('fi'), cmv=fv('fcm');
+  const ipcM=fn('fipc'), ipcA=(cup!=null&&cup>0&&ite!=null)?ite/cup:null;
+  const d=ST.days[idx];
+  if(fv('fv')!=='')   d.venda    =parseFloat(fv('fv'));
+  if(cup!=null)        d.cupons   =cup;
+  if(ite!=null)        d.itens    =ite;
+  if(fv('ft')!=='')   d.ticket   =parseFloat(fv('ft'));
+  if(cmv!=='')         d.pct_cm   =parseFloat(cmv)/100;
+  if(fv('fpar')!=='') d.paridade =parseFloat(fv('fpar'));
+  if(ipcM!=null)       d.ipc      =ipcM;
+  else if(ipcA!=null)  d.ipc      =ipcA;
+  saveSt();
+  // Atualiza dashboards sem re-renderizar form (nao sobrescreve inputs)
+  renderDash();renderIPC();renderInd();
+  // Atualiza apenas os chips de dia
+  const data=getData();
+  document.getElementById('dayrow').innerHTML=data.map(da=>{
+    const done=da.venda!=null&&da.venda>0,act=_sd===da.day;
+    return '<div class="day-chip'+(act?' active':'')+(done&&!act?' done':'')+'" onclick="selDay('+da.day+')">'+da.day.toString().padStart(2,'0')+'</div>';
+  }).join('');
+  toast('Dia '+_sd.toString().padStart(2,'0')+' salvo!');
+}
+
+// HEADER & INIT
+function updHdr(){document.getElementById('mpill').textContent=MO[ST.month.m-1]+'/'+ST.month.y;}
+function renderAll(){renderDash();renderIPC();renderInd();renderVnd();}
+updHdr();renderAll();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
